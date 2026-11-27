@@ -27,6 +27,9 @@
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  :root[data-contrast="high"] {
+    --grid: #6F8BA8; --muted: #34414E; --edge: #7C8DA0; --text: #0E1620; --ink-x: #0033A0;
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0F151D; --paper: #18212D; --grid: #2D3E53; --margin: #94444D;
@@ -41,6 +44,14 @@
     --hl: rgba(255, 214, 90, .2);
     color-scheme: dark;
   }
+  @media (prefers-color-scheme: dark) {
+    :root[data-contrast="high"]:not([data-theme="light"]) { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  }
+  :root[data-contrast="high"][data-theme="dark"] { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  :root[data-contrast="high"] *:focus-visible { outline-width: 3px !important; }
+  :root[data-contrast="high"] .lang-btn[aria-pressed="true"] { border-width: 2.5px; }
+  :root[data-contrast="high"] .sheet th, :root[data-contrast="high"] .sheet td { border-color: var(--text); }
+  :root[data-contrast="high"] .die svg rect:first-of-type { stroke: #000; stroke-width: 4; }
   *, *::before, *::after { box-sizing: inherit; }
   [hidden] { display: none !important; }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
@@ -150,12 +161,21 @@
   .sheet tr.total th, .sheet tr.total td { border-top: 2px solid var(--text); border-bottom: 2px solid var(--text); font-size: 1.3rem; }
   .sheet tr.total th.cat { font-weight: 700; }
   .sheet td.just { background: var(--hl); }
+  .sheet td.avail { background: color-mix(in srgb, #2E9E5B 16%, var(--paper)); box-shadow: inset 0 0 0 2px #2E9E5B; }
+  .sheet td.avail.zero { background: color-mix(in srgb, var(--muted) 10%, var(--paper)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--muted) 55%, transparent); }
   .sheet .opt {
     width: 100%; height: 100%; min-height: 32px; border: 0; background: transparent; cursor: pointer;
-    font: 1.15rem var(--hand); color: var(--muted);
+    font: 700 1.2rem var(--hand); color: #1F7A45;
   }
-  .sheet .opt:hover, .sheet .opt:focus-visible { background: color-mix(in srgb, var(--ink-x) 14%, transparent); color: var(--ink-x); outline: none; }
-  .sheet .opt.zero { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+  .sheet .opt:hover, .sheet .opt:focus-visible { background: color-mix(in srgb, #2E9E5B 30%, transparent); outline: none; }
+  .sheet .opt.zero { color: var(--muted); font-weight: 400; }
+  :root[data-theme="dark"] .sheet .opt:not(.zero) { color: #7FE0A6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet .opt:not(.zero) { color: #7FE0A6; } }
+  :root[data-contrast="high"] .sheet td.avail { box-shadow: inset 0 0 0 4px #1F7A45; }
+  :root[data-contrast="high"] .sheet td.avail.zero { box-shadow: inset 0 0 0 3px var(--muted); }
+  .sheet-key { font-size: .85rem; color: var(--muted); margin: .4rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+  .sheet-key span { display: inline-flex; align-items: center; gap: .35rem; }
+  .sheet-key i { display: inline-block; width: 1.1rem; height: .9rem; border-radius: 2px; }
   .sheet .scratch { color: var(--muted); }
 
   /* ---------- settings ---------- */
@@ -195,7 +215,10 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
-  try { var th = localStorage.getItem("amoba-theme"); if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th); } catch (e) {}
+  try {
+    var th = localStorage.getItem("amoba-theme"); if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th);
+    if (localStorage.getItem("amoba-contrast") === "high") document.documentElement.setAttribute("data-contrast", "high");
+  } catch (e) {}
 </script>
 </head>
 <body>
@@ -212,6 +235,10 @@
         <button type="button" class="lang-btn theme-btn" data-theme-choice="light" data-i18n="themeLight"></button>
         <button type="button" class="lang-btn theme-btn" data-theme-choice="dark" data-i18n="themeDark"></button>
       </div>
+      <div class="lang" role="group" data-i18n-aria="contrastAria">
+        <button type="button" class="lang-btn contrast-btn" data-i18n="contrastBtn" aria-pressed="false"></button>
+      </div>
+    </div>
     </div>
     <h1 data-i18n="name"></h1>
     <p class="rules" data-i18n="rules"></p>
@@ -236,7 +263,9 @@
       <p class="note" id="trayHint" style="text-align:center"></p>
       <button class="btn primary" id="againBtn" type="button" data-i18n="nextRound" hidden></button>
     </div>
-    <div class="sheetwrap"><table class="sheet" id="sheet"></table></div>
+    <div class="sheetwrap"><table class="sheet" id="sheet"></table>
+      <p class="sheet-key" id="sheetKey" hidden><span><i style="background:color-mix(in srgb,#2E9E5B 16%,var(--paper));box-shadow:inset 0 0 0 2px #2E9E5B"></i><span data-i18n="keyAvail"></span></span><span><i style="background:color-mix(in srgb,var(--muted) 10%,var(--paper));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--muted) 55%,transparent)"></i><span data-i18n="keyZero"></span></span></p>
+    </div>
   </section>
 
   <section class="controls" data-i18n-aria="settingsAria">
@@ -306,7 +335,7 @@
   // ---------- translations ----------
   const T = {
     en: {
-      name: "Yatzy", title: "Yatzy", allGames: "← All games",
+      name: "Yatzy", title: "Yatzy", allGames: "← All games", contrastAria: "Visibility", contrastBtn: "High-visibility mode",
       themeAria: "Appearance", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark",
       rules: "Roll five dice up to three times a turn, keeping the ones you like between rolls. Then write the result into one free box on your score sheet. After 13 rounds, the highest total wins. Reach 63 in the top section for a 35-point bonus.",
       scoreAria: "Score", settingsAria: "Game settings", trayAria: "Dice",
@@ -317,9 +346,10 @@
       holdHint: "Tap the dice you want to keep. Kept dice won’t be rolled again.",
       held: "kept", dieAria: (i, v, h) => `Die ${i}: ${v}${h ? ", kept" : ""}`, dieBlank: i => `Die ${i}: not rolled yet`,
       cats: { ones: ["Ones", ""], twos: ["Twos", ""], threes: ["Threes", ""], fours: ["Fours", ""], fives: ["Fives", ""], sixes: ["Sixes", ""],
-              three: ["Three of a kind", "sum"], four: ["Four of a kind", "sum"], full: ["Full house", "25"], small: ["Small straight", "30"],
-              large: ["Large straight", "40"], yatzy: ["Yatzy", "50"], chance: ["Chance", "sum"] },
-      upperSum: "Subtotal", bonus: "Bonus", bonusHint: "63+ → 35", ybonus: "Yatzy bonus", ybonusHint: "+100 each", total: "Total",
+              three: ["Three of a kind", "3 the same, sum"], four: ["Four of a kind", "4 the same, sum"], full: ["Full house", "3+2, 25"], small: ["Small straight", "4 in a row, 30"],
+              large: ["Large straight", "5 in a row, 40"], yatzy: ["Yatzy", "5 the same, 50"], chance: ["Chance", "sum"] },
+      keyAvail: "you can write here", keyZero: "only as 0 (crossing it out)",
+      upperSum: "Subtotal", bonus: "Bonus", bonusHint: "35 from 63", ybonus: "Yatzy bonus", ybonusHint: "+100 each", total: "Total",
       pickAria: (cat, n) => `Write ${n} in ${cat}`,
       you: "You", computer: "Computer", them: "Them", player: n => `Player ${n}`,
       best: "Best", games: "Games",
@@ -356,7 +386,7 @@
       shareInvite: "Let’s play Yatzy! Tap to join my game:"
     },
     hu: {
-      name: "Kockapóker", title: "Kockapóker", allGames: "← Összes játék",
+      name: "Kockapóker", title: "Kockapóker", allGames: "← Összes játék", contrastAria: "Láthatóság", contrastBtn: "Színtévesztő mód",
       themeAria: "Megjelenés", themeAuto: "Auto", themeLight: "Világos", themeDark: "Sötét",
       rules: "Körönként legfeljebb háromszor dobhatsz öt kockával, és a dobások között megtarthatod a jókat. Utána az eredményt beírod a pontozólapod egy szabad rovatába. 13 kör után a legtöbb pont nyer. Ha a felső részben eléred a 63 pontot, 35 bónuszpont jár.",
       scoreAria: "Eredmény", settingsAria: "Beállítások", trayAria: "Kockák",
@@ -369,6 +399,7 @@
       cats: { ones: ["Egyesek", ""], twos: ["Kettesek", ""], threes: ["Hármasok", ""], fours: ["Négyesek", ""], fives: ["Ötösök", ""], sixes: ["Hatosok", ""],
               three: ["Drill", "3 egyforma, összeg"], four: ["Póker", "4 egyforma, összeg"], full: ["Full", "3+2, 25"], small: ["Kis sor", "4 egymás után, 30"],
               large: ["Nagy sor", "5 egymás után, 40"], yatzy: ["Nagypóker", "5 egyforma, 50"], chance: ["Esély", "összeg"] },
+      keyAvail: "ide írhatsz", keyZero: "csak 0-val (áthúzás)",
       upperSum: "Részösszeg", bonus: "Bónusz", bonusHint: "63-tól 35", ybonus: "Nagypóker-bónusz", ybonusHint: "+100 / db", total: "Összesen",
       pickAria: (cat, n) => `${n} pont beírása ide: ${cat}`,
       you: "Te", computer: "Gép", them: "Ellenfél", player: n => `${n}. játékos`,
@@ -407,6 +438,7 @@
     }
   };
   let LANG = "en";
+  const HC = () => document.documentElement.getAttribute("data-contrast") === "high";
   function t(k, ...a) {
     const v = (T[LANG] && k in T[LANG]) ? T[LANG][k] : T.en[k];
     return typeof v === "function" ? v(...a) : (v == null ? "" : v);
@@ -642,7 +674,7 @@
       const p = g && g.players[i], v = p ? p.sheet[c] : null;
       const just = g && g.last && g.last.player === i && g.last.cat === c;
       if (v != null) return `<td class="${(curCol(i) + (just ? " just" : "")).trim()}">${v === 0 ? '<span class="scratch">–</span>' : v}</td>`;
-      if (g && act && i === g.cur && c in opts) return `<td class="${curCol(i).trim()}"><button type="button" class="opt${opts[c] === 0 ? " zero" : ""}" data-cat="${c}" aria-label="${esc(t("pickAria", t("cats")[c][0], opts[c]))}">${opts[c]}</button></td>`;
+      if (g && act && i === g.cur && c in opts) return `<td class="${(curCol(i) + " avail" + (opts[c] === 0 ? " zero" : "")).trim()}"><button type="button" class="opt${opts[c] === 0 ? " zero" : ""}" data-cat="${c}" aria-label="${esc(t("pickAria", t("cats")[c][0], opts[c]))}">${opts[c]}</button></td>`;
       return `<td class="${curCol(i).trim()}"></td>`;
     };
     const row = (cls, label, f) => `<tr class="${cls}"><th class="cat" scope="row">${label}</th>${names.map((_, i) => f(i)).join("")}</tr>`;
@@ -653,6 +685,7 @@
     h += row("", `${esc(t("ybonus"))}<small>${esc(t("ybonusHint"))}</small>`, i => { const y = g ? totals(g.players[i]).ybonus : 0; return `<td class="${curCol(i).trim()}">${y || ""}</td>`; });
     h += row("total", esc(t("total")), i => `<td class="${curCol(i).trim()}">${g ? totals(g.players[i]).total : 0}</td>`);
     $("#sheet").innerHTML = h + "</tbody>";
+    $("#sheetKey").hidden = !Object.keys(opts).length;
   }
 
   // ---------- actions ----------
@@ -1101,6 +1134,7 @@
   }
   window.addEventListener("hashchange", handleHash);
 
+  window.addEventListener("contrastchange", () => render());
   load();
   LANG = detectLang();
   if (!handleHash()) { if (S.mode === "online") enterOnline(); else newLocal(); }
@@ -1108,16 +1142,26 @@
 })();
 </script>
 <script>
-  // Appearance: follow the device (auto), or always light or dark. Shared by all the games on this site.
+  // Appearance and high-visibility mode: shared by all the games on this site.
   (function () {
     const root = document.documentElement;
     function current() { const v = root.getAttribute("data-theme"); return v === "light" || v === "dark" ? v : "auto"; }
-    function mark() { document.querySelectorAll(".theme-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === current()))); }
+    function mark() {
+      document.querySelectorAll(".theme-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === current())));
+      document.querySelectorAll(".contrast-btn").forEach(b => b.setAttribute("aria-pressed", String(root.getAttribute("data-contrast") === "high")));
+    }
     document.querySelectorAll(".theme-btn").forEach(b => b.addEventListener("click", () => {
       const v = b.dataset.themeChoice;
       if (v === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", v);
       try { if (v === "auto") localStorage.removeItem("amoba-theme"); else localStorage.setItem("amoba-theme", v); } catch (e) {}
       mark();
+    }));
+    document.querySelectorAll(".contrast-btn").forEach(b => b.addEventListener("click", () => {
+      const on = root.getAttribute("data-contrast") !== "high";
+      if (on) root.setAttribute("data-contrast", "high"); else root.removeAttribute("data-contrast");
+      try { if (on) localStorage.setItem("amoba-contrast", "high"); else localStorage.removeItem("amoba-contrast"); } catch (e) {}
+      mark();
+      window.dispatchEvent(new Event("contrastchange"));
     }));
     mark();
   })();
