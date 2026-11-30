@@ -220,6 +220,15 @@
     if (localStorage.getItem("amoba-contrast") === "high") document.documentElement.setAttribute("data-contrast", "high");
   } catch (e) {}
 </script>
+<!-- Anonymous visit and game counts for Art's private GoatCounter dashboard (no cookies, no personal data). -->
+<script data-goatcounter="https://jatekbolt.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+<script>
+  // One event per finished game ("game-over/<game>"). Online, only the device that sent the invite counts it,
+  // so each game counts once. GoatCounter itself skips localhost and 127.x, so local testing isn't counted.
+  window.jbGameOver = function (game) {
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: "game-over/" + game, title: game, event: true }); } catch (e) {}
+  };
+</script>
 </head>
 <body>
 <main class="layout">
@@ -1158,6 +1167,7 @@
       const w = winners(g);
       const good = S.mode === "solo" || S.mode === "local" ? true : S.mode === "ai" ? w.includes(0) && w.length === 1 : w.includes(myIdx()) && w.length === 1;
       SFX.play(good ? "win" : "lose", .4);
+      if ((S.mode !== "online" || NET.role === "host") && window.jbGameOver) jbGameOver("kockapoker");
     }
     sndOver = g.over;
     const mine = S.mode === "online" && canAct();
